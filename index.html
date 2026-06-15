@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WayDomains - Ücretsiz Domain & Deploy</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f3f4f6; margin: 0; padding: 0; color: #1f2937; }
+        .navbar { background: #2563eb; color: white; padding: 20px; text-align: center; font-size: 24px; font-weight: bold; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }
+        .container { max-width: 800px; margin: 40px auto; padding: 0 20px; }
+        .card { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); margin-bottom: 25px; }
+        h2 { margin-top: 0; color: #2563eb; }
+        p { color: #4b5563; }
+        .input-group { display: flex; gap: 10px; margin-top: 15px; }
+        input[type="text"] { flex: 1; padding: 12px; border: 2px solid #e5e7eb; border-radius: 8px; font-size: 16px; outline: none; }
+        input[type="text"]:focus { border-color: #2563eb; }
+        button { background: #2563eb; color: white; border: none; padding: 12px 24px; border-radius: 8px; font-size: 16px; cursor: pointer; font-weight: bold; transition: background 0.2s; }
+        button:hover { background: #1d4ed8; }
+        .btn-success { background: #10b981; }
+        .btn-success:hover { background: #059669; }
+        .result { margin-top: 15px; font-weight: bold; padding: 12px; border-radius: 8px; display: none; }
+        .success { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+        .error { background: #fef2f2; color: #991b1b; border: 1px solid #fca5a5; }
+        .file-box { border: 2px dashed #cbd5e1; padding: 30px; text-align: center; border-radius: 8px; background: #f8fafc; cursor: pointer; margin-top: 15px; transition: border-color 0.2s; }
+        .file-box:hover { border-color: #2563eb; }
+    </style>
+</head>
+<body>
+
+    <div class="navbar">🌐 WayDomains Platformu</div>
+
+    <div class="container">
+        <div class="card">
+            <h2>1. Adım: Ücretsiz Domainini Bul</h2>
+            <p>Almak istediğin domain adını yazıp boşta mı kontrol et.</p>
+            <div class="input-group">
+                <input type="text" id="domainInput" placeholder="İstediğin domain adı...">
+                <button onclick="checkDomain()">Sorgula</button>
+            </div>
+            <div id="searchResult" class="result"></div>
+            
+            <div id="registerSection" style="margin-top: 15px; display: none; text-align: right;">
+                <button class="btn-success" onclick="registerDomain()">Bu Domaini Ücretsiz Al 🚀</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>2. Adım: Web Siteni Yayına Al (Deploy)</h2>
+            <p>Tescil ettiğin domain adını yaz ve sitenin klasörünü <strong>ZIP</strong> olarak yükle.</p>
+            <div style="margin-bottom: 15px;">
+                <input type="text" id="deployDomainInput" placeholder="Tescil ettiğin domain adı">
+            </div>
+            <input type="file" id="fileInput" accept=".zip" style="display: none;" onchange="updateFileName()">
+            <div class="file-box" onclick="document.getElementById('fileInput').click()">
+                <span id="fileLabel">📁 Web sitenin ZIP dosyasını seçmek için buraya tıkla</span>
+            </div>
+            <div style="margin-top: 20px; text-align: right;">
+                <button class="btn-success" onclick="deploySite()">Siteyi Canlıya Al 🔥</button>
+            </div>
+            <div id="deployResult" class="result"></div>
+        </div>
+    </div>
+
+    <script>
+        let currentSearchedDomain = "";
+
+        async function checkDomain() {
+            const name = document.getElementById('domainInput').value.trim();
+            const resultDiv = document.getElementById('searchResult');
+            const registerSection = document.getElementById('registerSection');
+            
+            if(!name) return alert("Lütfen bir domain adı yazın.");
+
+            try {
+                const res = await fetch('/api/check-domain?name=' + encodeURIComponent(name));
+                const data = await res.json();
+                
+                resultDiv.style.display = "block";
+                resultDiv.className = "result " + (data.available ? "success" : "error");
+                resultDiv.innerText = data.message;
+
+                if(data.available) {
+                    currentSearchedDomain = data.domain;
+                    registerSection.style.display = "block";
+                } else {
+                    registerSection.style.display = "none";
+                }
+            } catch (err) {
+                alert("Sorgulama yapılırken hata oluştu.");
+            }
+        }
+
+        async function registerDomain() {
+            try {
+                const res = await fetch('/api/register-domain', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name: currentSearchedDomain })
+                });
+                const data = await res.json();
+                
+                if(data.success) {
+                    alert(data.message);
+                    document.getElementById('deployDomainInput').value = currentSearchedDomain;
+                    document.getElementById('registerSection').style.display = "none";
+                }
+            } catch (err) {
+                alert("Tescil sırasında hata oluştu.");
+            }
+        }
+
+        function updateFileName() {
+            const file = document.getElementById('fileInput').files[0];
+            if(file) document.getElementById('fileLabel').innerText = "✅ Seçilen Dosya: " + file.name;
+        }
+
+        async function deploySite() {
+            const domain = document.getElementById('deployDomainInput').value.trim();
+            const file = document.getElementById('fileInput').files[0];
+            const resultDiv = document.getElementById('deployResult');
+
+            if(!domain || !file) return alert("Lütfen tescil ettiğin domain adını yaz ve ZIP dosyasını seç.");
+
+            const formData = new FormData();
+            formData.append('website', file);
+
+            try {
+                resultDiv.style.display = "block";
+                resultDiv.className = "result success";
+                resultDiv.innerText = "Deploy ediliyor... Lütfen bekleyin...";
+
+                const res = await fetch('/api/deploy/' + encodeURIComponent(domain), {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                if (res.status === 200) {
+                    const data = await res.json();
+                    resultDiv.className = "result success";
+                    resultDiv.innerHTML = '🎉 Web siten dünya çapında yayında!<br><br><a href="' + data.url + '" target="_blank" style="color:#065f46; font-weight:bold; font-size:18px;">' + data.url + '</a>';
+                } else {
+                    const text = await res.text();
+                    resultDiv.className = "result error";
+                    resultDiv.innerText = text;
+                }
+            } catch (err) {
+                resultDiv.className = "result error";
+                resultDiv.innerText = "Deploy işlemi sırasında hata oluştu.";
+            }
+        }
+    </script>
+</body>
+</html>
