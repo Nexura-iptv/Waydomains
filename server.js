@@ -3,18 +3,18 @@ const path = require('path');
 const fs = require('fs');
 const app = express();
 
-// Render ve Yerel ortam için dinamik Port ayarı
+// 🚀 Render ve Yerel ortam için dinamik Port ayarı
 const PORT = process.env.PORT || 3000;
 
 // JSON ve Form verilerini okuyabilmek için middleware'ler
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Statik dosyaları (HTML, CSS, JS, ZIP'ler) dışarı açıyoruz
-app.use(express.static(path.join(__dirname, 'public')));
+// 📂 Statik dosyaları direkt ana klasörden (kök dizinden) dışarı açıyoruz
+app.use(express.static(path.join(__dirname)));
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
-// DATABASE AYARI (database.json yoksa otomatik oluşturalım ki Render hata vermesin)
+// 🗄️ DATABASE AYARI (database.json yoksa otomatik oluşturalım ki Render hata vermesin)
 const dbPath = path.join(__dirname, 'database.json');
 if (!fs.existsSync(dbPath)) {
     fs.writeFileSync(dbPath, JSON.stringify({ domains: {} }, null, 2));
@@ -64,9 +64,9 @@ app.use((req, res, next) => {
     next();
 });
 
-// 📁 ANA SAYFA (Yönetim Paneli)
+// 🏠 ANA SAYFA (Yönetim Paneli - Direkt ana dizindeki index.html'i açar)
 app.get('/', (req, res) => {
-    res.sendFile(path.join(__dirname, 'public', 'index.html'));
+    res.sendFile(path.join(__dirname, 'index.html'));
 });
 
 // 🔍 DOMAIN SORGULAMA API'Sİ
@@ -80,13 +80,13 @@ app.get('/api/check', (req, res) => {
     res.json({ available: isAvailable });
 });
 
-// 📝 DOMAIN TESCİL VE DEPLOY API'Sİ (Burayı kendi dosya yükleme mantığına göre uyarlarsın)
+// 📝 DOMAIN TESCİL VE DEPLOY API'Sİ
 app.post('/api/deploy', (req, res) => {
-    // Kendi multer veya zip açma kodların buraya gelecek kral
+    // Kendi dosya yükleme/zip açma mantığın buraya gelecek kral
     res.json({ success: true, message: 'Deploy başarılı!' });
 });
 
-// 🚀 SUNUCUYU ATEŞLE
+// 🔥 SUNUCUYU ATEŞLE
 app.listen(PORT, () => {
     console.log(`\n==================================================`);
     console.log(`🚀 Sunucu ${PORT} portunda canavar gibi çalışıyor!`);
